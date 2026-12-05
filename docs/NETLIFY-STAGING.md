@@ -1,0 +1,23 @@
+# GoGo staging on Netlify + Turso
+This branch is for staging. It retains Cloudflare configuration for rollback and
+does not change the live Worker, DNS, or any live data. It carries the base GoGo
+app; the separate draft grocery-catalogue PR is not included.
+
+1. Create an empty Turso staging database. Apply
+   `migrations/0001_d1_schema.sql` to that database. Do not use a live database
+   or copy customer data into a public preview.
+2. Import this branch into a new Netlify project on the Free plan and leave
+   auto-recharge disabled. Use the default Netlify URL, not the live GoGo domain.
+3. Add `TURSO_DATABASE_URL` and a staging database-scoped `TURSO_AUTH_TOKEN` in
+   Netlify environment variables (Functions scope when available). Do not put
+   credentials in source, chat, or build logs.
+4. Check `GET /api/health` returns 200 and identifies Turso, then test flows using
+   synthetic data. Keep real payments disabled. For payment verification, use
+   sandbox credentials only and check the separate Mobicom Pay webhook flow.
+5. Before cutover, verify the correct live Worker and D1 database, take a backup,
+   inspect table schemas and counts, and check whether any legacy store still
+   accepts writes. Import and reconcile schema and data in a separate target,
+   verify order and ride totals, plan a final sync with writes paused, and only
+   then change DNS with an agreed rollback plan. Do not delete Cloudflare as part
+   of the move. Preview user-facing flows and review free-plan caps and data
+   handling before enabling real customer submissions.

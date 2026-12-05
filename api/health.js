@@ -14,5 +14,5 @@ module.exports=async function handler(req,res){
   }catch{}
  }
  const ready=databaseReachable&&schemaReady;
- return res.status(ready?200:503).json({service:'gogo',status:ready?'ok':'degraded',orderingConfigured:ready,paymentConfigured:Boolean((bindings.MOBICOM_PAY_URL||process.env.MOBICOM_PAY_URL)&&(bindings.MOBICOM_PAY_API_KEY||process.env.MOBICOM_PAY_API_KEY)),diagnostics:{databaseBindingPresent:hasBinding,databaseReachable,schemaReady,databaseProcessPresent:false,restaurantAdminBindingPresent:Boolean(bindings.GOGO_RESTAURANT_ADMIN_TOKEN),databaseEngine:'d1'},time:new Date().toISOString()});
+ return res.status(ready?200:503).json({service:'gogo',status:ready?'ok':'degraded',orderingConfigured:ready,paymentConfigured:Boolean((bindings.MOBICOM_PAY_URL||process.env.MOBICOM_PAY_URL)&&(bindings.MOBICOM_PAY_API_KEY||process.env.MOBICOM_PAY_API_KEY)),diagnostics:{databaseBindingPresent:hasBinding,databaseReachable,schemaReady,databaseProcessPresent:false,restaurantAdminBindingPresent:Boolean(bindings.GOGO_RESTAURANT_ADMIN_TOKEN),databaseEngine:bindings.GOGO_DATABASE_ENGINE==='turso'?'turso':'d1'},time:new Date().toISOString()});
 };

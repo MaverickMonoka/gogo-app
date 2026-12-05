@@ -10,6 +10,7 @@
     "dev:cloudflare": "npm run build && wrangler dev"
   },
   "dependencies": {
+    "@libsql/client": "0.18.0",
     "@supabase/supabase-js": "2.116.0"
   },
   "devDependencies": {
