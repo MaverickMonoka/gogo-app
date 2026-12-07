@@ -5,10 +5,10 @@ GoGo is hosted on Cloudflare Workers and uses Cloudflare D1 as its production da
 ## One-time setup
 
 1. Open Cloudflare Dashboard → Workers & Pages and select the `gogo-app` Worker.
-2. Create a D1 database named `gogo-db`.
+2. Reuse the existing D1 database `gogo-app`; do not create another database.
 3. Add a D1 binding with variable name exactly `Gogo`. This name is case-sensitive and must match `lib/database.js`, `api/health.js`, and the D1 tests.
-4. Capture the actual D1 database ID and add it to the Wrangler configuration before relying on automated deployments. A dashboard-only binding without a reproducible configuration is not a complete release setup.
-5. Apply `migrations/0001_d1_schema.sql` and then `migrations/0002_grocery_catalog.sql` to the remote D1 database.
+4. The existing database ID and `Gogo` binding are already configured in `wrangler.jsonc`.
+5. For this existing database, the core tables and grocery/payment schema were installed manually. Inspect `sqlite_master`, `PRAGMA table_info(gogo_orders)`, indexes and migration history before baselining. Do not rerun 0002 blindly: its ALTER TABLE statements are not idempotent. For a fresh database only, apply 0001 then 0002. Seed products must remain inactive until merchant verification.
 6. Configure the following Worker secrets/variables:
    - `GOGO_RESTAURANT_ADMIN_TOKEN` — long random admin token.
    - `GOGO_DRIVER_TOKEN` and `GOGO_MERCHANT_TOKEN` — long random prototype dashboard tokens.
@@ -18,7 +18,7 @@ GoGo is hosted on Cloudflare Workers and uses Cloudflare D1 as its production da
 
 ## Release acceptance
 
-- `GET /api/health` returns 200 and `databaseBindingPresent:true`.
+- `GET /api/health` returns 200 and `databaseBindingPresent:true`, `databaseReachable:true`, and `schemaReady:true`.
 - Create and retrieve a test grocery order.
 - Create a ride and lodge-partner request.
 - Register a restaurant, add a menu item, and create a test restaurant order.
@@ -28,7 +28,7 @@ GoGo is hosted on Cloudflare Workers and uses Cloudflare D1 as its production da
 
 ## Known release blockers
 
-- The real D1 database ID is not yet stored in Wrangler configuration for reproducible Git-based deployment.
+- Verify the remote schema and reconcile migration history before enabling automatic migrations.
 - The initial grocery seed prices are prototype values and require merchant confirmation. Product images must be supplied/confirmed by the merchant.
 - The schema migrations create tables and initial sample catalogue records; they do not copy existing Neon orders, users, rides, menus, or partner data.
 - The payment flow and signed webhook need end-to-end sandbox verification.
