@@ -1,9 +1,17 @@
 [build]
-  command = "npm run build"
+  command = "npm test && npm run build"
   publish = "public"
 
 [build.environment]
   NODE_VERSION = "22"
+  GOGO_STAGING_PREVIEW = "true"
 
 [functions]
   directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Prevent indexing; Netlify project access controls are still needed for a private test.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
