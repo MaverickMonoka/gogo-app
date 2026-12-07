@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08743e">
+  <title>GoGo | Moratiwa grocery catalogue</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .catalogue { max-width: 1060px; margin: auto; padding: 24px 16px; }
+    .catalogue-controls { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; margin: 18px 0; }
+    .catalogue label { display: grid; gap: 6px; min-width: 0; font-weight: 650; }
+    .catalogue select,.catalogue input { width: 100%; padding: 10px; border: 1px solid #aab6ad; border-radius: 8px; background: white; color: inherit; }
+    .catalogue-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 14px; }
+    .catalogue-item { display: flex; flex-direction: column; align-items: stretch; text-align: left; color: inherit; background: white; border: 1px solid #dce4dc; border-radius: 14px; overflow: hidden; padding: 12px; gap: 8px; }
+    .catalogue-item img,.catalogue dialog img { width: 100%; max-height: 230px; object-fit: contain; background: #f5f6f3; border-radius: 8px; }
+    .catalogue-item img { height: 175px; }
+    .catalogue-item strong { color: #08743e; font-size: 1.15rem; }
+    .catalogue dialog { width: min(490px, calc(100% - 32px)); border: 1px solid #dce4dc; border-radius: 14px; padding: 20px; }
+    .catalogue dialog::backdrop { background: #10201999; }
+    @media(max-width:560px) { .catalogue-controls { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="catalogue">
+    <a href="/">← Back to GoGo</a>
+    <h1>Moratiwa SUPERSPAR grocery catalogue</h1>
+    <p>Browse current, approved prices when they’re available. This is a preview, not a store partnership or a way to place orders.</p>
+    <div class="catalogue-controls">
+      <label>Search products<input id="catalogue-search" type="search" autocomplete="off" disabled></label>
+      <label>Category<select id="catalogue-category" disabled><option value="">All categories</option></select></label>
+    </div>
+    <p id="catalogue-status" role="status" aria-live="polite">Loading the catalogue…</p>
+    <div id="catalogue-items" class="catalogue-items" aria-label="Grocery products"></div>
+    <dialog id="catalogue-detail" aria-labelledby="catalogue-detail-title">
+      <form method="dialog"><button class="primary" type="submit">Close</button></form>
+      <div id="catalogue-detail-content"></div>
+    </dialog>
+    <noscript>Turn on JavaScript to browse the catalogue.</noscript>
+  </main>
+  <script type="module" src="/catalogue.mjs"></script>
+</body>
+</html>

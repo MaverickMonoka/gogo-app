@@ -1,15 +1,14 @@
 # GoGo staging on Netlify + Turso
 This branch is for staging. It retains Cloudflare configuration for rollback and
-does not change the live Worker, DNS, or any live data. It carries the base GoGo
-app; the separate draft grocery-catalogue PR is not included.
+does not change the live Worker, DNS, or any live data. It includes a Netlify-only, read-only grocery catalogue for approved Moratiwa offers.
 
 1. Create an empty Turso staging database. Apply
-   `migrations/0001_d1_schema.sql` to that database. Do not use a live database
+   `migrations/0001_d1_schema.sql`, then `migrations/0002_staging_catalogue.sql`, to that database. Do not use a live database
    or copy customer data into a public preview.
 2. Import this branch into a new Netlify project on the Free plan and leave
    auto-recharge disabled. In Netlify, explicitly use the `staging/netlify-turso` branch
    rather than `main`. Use the default Netlify URL, not the live GoGo domain. The build
-   automatically runs the tests, labels example prices and disables storefront checkout.
+   automatically runs the tests, hides demo grocery prices and disables storefront checkout.
    Make the preview private before enabling test submissions. No-index is not access control.
    Check `/directory.html`: it should list 56 food and 51 grocery businesses and
    filter by category, area, or search term. These are discovery listings, not
@@ -30,3 +29,15 @@ app; the separate draft grocery-catalogue PR is not included.
    then change DNS with an agreed rollback plan. Do not delete Cloudflare as part
    of the move. Preview user-facing flows and review free-plan caps and data
    handling before enabling real customer submissions.
+
+## Moratiwa catalogue checks
+
+- Visit `/catalogue.html`; an empty catalogue is expected on a fresh database. Verify
+  `GET /api/catalogue` returns `{"products":[]}` after applying the staging migration.
+- Add only offers for which the pack size, current price and photo usage are verified.
+  An operator can prepare rows in `gogo_catalogue_offers` with `active=0`. Set
+  `approved_at` and `valid_until` as ISO timestamps with UTC offsets, then set
+  `active=1` after checking the exact price and HTTPS photo. Each edit to a listed
+  offer should be made inactive and reapproved before reactivation.
+- The preview never copies old flyer prices, has no product-editing endpoint, and
+  does not allow checkout. Expired and unapproved products are not returned.

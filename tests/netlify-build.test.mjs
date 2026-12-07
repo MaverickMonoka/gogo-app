@@ -11,8 +11,8 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 test('Netlify build publishes labelled preview pages and directory data', t => {
   const temp = mkdtempSync(join(tmpdir(), 'gogo-netlify-build-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
-  const pages = ['index.html', 'directory.html', 'operations.html', 'driver-rides.html', 'restaurants.html', 'restaurant-admin.html'];
-  const files = ['styles.css', 'app.js', 'directory.mjs', 'operations.js', 'driver-rides.js', 'restaurants.js', 'restaurant-admin.js'];
+  const pages = ['index.html', 'directory.html', 'catalogue.html', 'operations.html', 'driver-rides.html', 'restaurants.html', 'restaurant-admin.html'];
+  const files = ['styles.css', 'app.js', 'directory.mjs', 'catalogue.mjs', 'operations.js', 'driver-rides.js', 'restaurants.js', 'restaurant-admin.js'];
   for (const name of [...pages, ...files, 'data']) cpSync(join(root, name), join(temp, name), { recursive: true });
   const build = () => execFileSync(process.execPath, [join(root, 'scripts/build.mjs')], {
     cwd: temp, env: { ...process.env, GOGO_STAGING_PREVIEW: 'true' }
@@ -25,7 +25,10 @@ test('Netlify build publishes labelled preview pages and directory data', t => {
     if (page === 'index.html') {
       assert.match(html, /id="checkout" disabled>Demo only/);
       assert.match(html, /href="\/directory.html"/);
+      assert.match(html, /href="\/catalogue.html"/);
+      assert.match(html, /id="demo-grocery-products" hidden/);
     }
+    if (page === 'catalogue.html') assert.match(html, /src="\/catalogue.mjs"/);
     if (page === 'directory.html') {
       assert.match(html, /src="\/directory.mjs"/);
       assert.match(html, /aren’t verified GoGo partners/);
