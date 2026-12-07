@@ -1,6 +1,7 @@
 import { createClient } from '@libsql/client/web';
 import { tursoBinding } from '../../lib/turso-binding.mjs';
 import worker from '../../worker.mjs';
+import { catalogueResponse } from '../../lib/staging-catalogue.mjs';
 
 export const config = { path: '/api/*' };
 
@@ -20,6 +21,7 @@ export function netlifyHandler(binding, { testRides = false } = {}) {
         { status: 403, headers: { 'Cache-Control': 'no-store' } }
       );
     }
+    if (pathname === '/api/catalogue') return catalogueResponse(binding);
     return worker.fetch(request, env);
   };
 }
