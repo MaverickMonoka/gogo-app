@@ -11,6 +11,9 @@ app; the separate draft grocery-catalogue PR is not included.
    rather than `main`. Use the default Netlify URL, not the live GoGo domain. The build
    automatically runs the tests, labels example prices and disables storefront checkout.
    Make the preview private before enabling test submissions. No-index is not access control.
+   Check `/directory.html`: it should list 56 food and 51 grocery businesses and
+   filter by category, area, or search term. These are discovery listings, not
+   verified partners; no ordering, inventory, or prices should appear there.
 3. Add `TURSO_DATABASE_URL` and a staging database-scoped `TURSO_AUTH_TOKEN` in
    Netlify environment variables (Functions scope when available). Do not put
    credentials in source, chat, or build logs.

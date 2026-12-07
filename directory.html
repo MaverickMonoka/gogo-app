@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f36b13">
+  <title>GoGo | Local food and shops</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .directory{max-width:1040px;margin:auto;padding:24px 16px}
+    .directory h1{margin:12px 0 8px}.directory-intro{max-width:58ch}
+    .directory-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:20px 0}
+    .directory label{display:grid;gap:6px;font-weight:650;min-width:0}
+    .directory input,.directory select{width:100%;min-width:0;padding:10px;border:1px solid #aab6ad;border-radius:8px;background:white;color:inherit}
+    .directory-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+    .directory-list li{background:white;border:1px solid #dde4dd;border-radius:12px;padding:15px;overflow-wrap:anywhere}
+    .directory-list h2{font-size:1.05rem;margin:8px 0}
+    .directory-list p{margin:6px 0}.directory-list small{color:#385144}
+    @media(max-width:620px){.directory-filters{grid-template-columns:1fr 1fr}.directory-filters label:first-child{grid-column:1 / -1}}
+  </style>
+</head>
+<body>
+  <main class="directory">
+    <a href="/">← Back to GoGo</a>
+    <h1>Local food and shops</h1>
+    <p class="directory-intro">Find restaurants and grocery shops around Groblersdal and nearby towns. These public listings aren’t verified GoGo partners. Ordering, prices and availability aren’t listed.</p>
+    <div class="directory-filters">
+      <label>Search by name or location<input id="directory-search" type="search" autocomplete="off" disabled></label>
+      <label>Category<select id="directory-category" disabled><option value="">All categories</option><option value="food">Food</option><option value="grocery">Groceries</option></select></label>
+      <label>Area<select id="directory-area" disabled><option value="">All areas</option></select></label>
+    </div>
+    <p id="directory-status" role="status" aria-live="polite">Loading local listings…</p>
+    <ul id="directory-results" class="directory-list" aria-label="Businesses"></ul>
+    <noscript>This directory needs JavaScript to show listings and filters.</noscript>
+  </main>
+  <script type="module" src="/directory.mjs"></script>
+</body>
+</html>
