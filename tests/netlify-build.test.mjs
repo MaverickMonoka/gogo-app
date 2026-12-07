@@ -27,11 +27,20 @@ test('Netlify build publishes labelled preview pages and directory data', t => {
 
   const data = filename => JSON.parse(readFileSync(join(temp, 'public', 'data', filename), 'utf8'));
   const stays = data('emlm-stays.json');
+  assert.ok(stays.length >= 51);
+  assert.ok(stays.some(stay => stay.area === 'Marble Hall'));
+  assert.ok(stays.some(stay => stay.area === 'Jane Furse'));
+  assert.ok(stays.every(stay => stay.bookingEnabled === false && stay.verifiedRates === false));
   const kingdom = stays.find(stay => /^Kingdoms Lodge\b/i.test(stay.n));
   assert.ok(kingdom);
+  assert.equal(kingdom.whatsapp, '083 235 7449');
   assert.equal(kingdom.bookingEnabled, false);
   assert.equal(kingdom.verifiedRates, false);
   const prospects = data('local-merchant-prospects.json');
-  assert.ok(prospects.food.length >= 15);
-  assert.ok(prospects.groceries.length >= 10);
+  assert.ok(prospects.food.length >= 56);
+  assert.ok(prospects.groceries.length >= 51);
+  assert.ok([...prospects.food, ...prospects.groceries].some(merchant => merchant.area === 'Mphanama'));
+  assert.ok([...prospects.food, ...prospects.groceries].every(merchant =>
+    merchant.orderingEnabled === false && merchant.merchantVerified === false
+  ));
 });
