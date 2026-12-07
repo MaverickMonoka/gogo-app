@@ -33,5 +33,5 @@ test('Netlify build publishes labelled preview pages and directory data', t => {
   assert.equal(kingdom.verifiedRates, false);
   const prospects = data('local-merchant-prospects.json');
   assert.ok(prospects.food.length >= 15);
-  assert.ok(prospects.grocery.length >= 10);
+  assert.ok(prospects.groceries.length >= 10);
 });
