@@ -1,20 +1,18 @@
 {
-  "cleanUrls": true,
-  "headers": [
+  "routes": [
     {
-      "source": "/api/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "no-store"
-        }
-      ]
-    }
-  ],
-  "rewrites": [
+      "src": "/api/(.*)",
+      "dest": "https://gogo2-app.pkhardware2.workers.dev/api/$1",
+      "headers": {
+        "Cache-Control": "no-store"
+      }
+    },
     {
-      "source": "/api/:path*",
-      "destination": "https://gogo2-app.pkhardware2.workers.dev/api/:path*"
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(restaurants|operations|driver-rides|restaurant-admin)/?",
+      "dest": "/$1.html"
     }
   ]
 }
