@@ -16,7 +16,10 @@ does not change the live Worker, DNS, or any live data. It includes a Netlify-on
 3. Add `TURSO_DATABASE_URL` and a staging database-scoped `TURSO_AUTH_TOKEN` in
    Netlify environment variables (Functions scope when available). Do not put
    credentials in source, chat, or build logs.
-4. Check `GET /api/health` returns 200 and identifies Turso, then test flows using
+4. Check `GET /api/health` returns 200 and identifies Turso, with
+   `catalogueSchemaReady=true`, `orderingConfigured=false`, and
+   `paymentConfigured=false`. An empty catalogue is valid; a missing catalogue
+   schema returns 503. Private dashboard endpoints stay disabled. Then test flows using
    synthetic data. Set `GOGO_STAGING_TEST_RIDES=true` in Functions only for a private
    staging deployment using a disposable database, verify a synthetic ride persists, then
    remove the flag. Other writes, grocery checkout and payment webhooks are blocked in this

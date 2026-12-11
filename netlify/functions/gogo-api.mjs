@@ -1,7 +1,11 @@
 import { createClient } from '@libsql/client/web';
 import { tursoBinding } from '../../lib/turso-binding.mjs';
 import worker from '../../worker.mjs';
-import { catalogueResponse } from '../../lib/staging-catalogue.mjs';
+import { catalogueResponse, catalogueSchemaReady } from '../../lib/staging-catalogue.mjs';
+
+const customerReads = new Set(['/api/health', '/api/catalogue', '/api/products', '/api/restaurants']);
+const noStore = { 'Cache-Control': 'no-store' };
+const respond = (body, status = 200) => Response.json(body, { status, headers: noStore });
 
 export const config = { path: '/api/*' };
 
@@ -11,8 +15,8 @@ export function netlifyHandler(binding, { testRides = false } = {}) {
     GOGO_DATABASE_ENGINE: 'turso',
     ASSETS: { fetch: () => Response.json({ error: 'Not found' }, { status: 404 }) }
   };
-  return request => {
-    const { pathname } = new URL(request.url);
+  return async request => {
+    const { pathname, searchParams } = new URL(request.url);
     const testRide = testRides && request.method === 'POST' && pathname === '/api/rides';
     const paymentRoute = pathname === '/api/create-order' || pathname.startsWith('/api/payments/');
     if (paymentRoute || (request.method !== 'GET' && !testRide)) {
@@ -21,7 +25,24 @@ export function netlifyHandler(binding, { testRides = false } = {}) {
         { status: 403, headers: { 'Cache-Control': 'no-store' } }
       );
     }
-    if (pathname === '/api/catalogue') return catalogueResponse(binding);
+    if (pathname === '/api/restaurants' && searchParams.get('mode') === 'admin') {
+      return respond({ error: 'Private dashboards are disabled in this preview.' }, 403);
+    }
+    if (request.method === 'GET' && !customerReads.has(pathname)) {
+      const privateRoute = ['/api/operations', '/api/ride-dispatch'].includes(pathname);
+      return respond({ error: privateRoute ? 'Private dashboards are disabled in this preview.' : 'Not found' }, privateRoute ? 403 : 404);
+    }
+    if (pathname === '/api/catalogue' || pathname === '/api/products') return catalogueResponse(binding);
+    if (pathname === '/api/health') {
+      const core = await worker.fetch(request, env);
+      const state = await core.json();
+      const catalogue = await catalogueSchemaReady(binding);
+      const ready = core.ok && catalogue;
+      return respond({ ...state, status: ready ? 'ok' : 'degraded',
+        orderingConfigured: false, paymentConfigured: false, preview: true,
+        diagnostics: { ...state.diagnostics, catalogueSchemaReady: catalogue }
+      }, ready ? 200 : 503);
+    }
     return worker.fetch(request, env);
   };
 }
