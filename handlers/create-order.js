@@ -9,7 +9,7 @@ module.exports=async function handler(req,res){
   const paymentMethod=b.payment_method||'mobicom_pay';
   if(!customer||! /^\+?[0-9 ()-]{8,25}$/.test(phone)||!address||!['Delivery','Collection'].includes(fulfilment)||!['mobicom_pay','cash_on_delivery'].includes(paymentMethod)||!Array.isArray(items)||items.length<1||items.length>30)return res.status(400).json({error:'Check your checkout details'});
   const base=(process.env.MOBICOM_PAY_URL||'').replace(/\/$/,''),apiKey=process.env.MOBICOM_PAY_API_KEY;
-  if(paymentMethod==='mobicom_pay'&&(!base||!apiKey))return res.status(503).json({error:'Online payment is unavailable. No order was created.'});
+  if(paymentMethod==='mobicom_pay'&&(req.cloudflareEnv?.GOGO_DISABLE_ONLINE_PAYMENT===true||!base||!apiKey))return res.status(503).json({error:'Online payment is unavailable. No order was created.'});
   if(items.some(i=>!i||!Number.isSafeInteger(Number(i.id))||Number(i.id)<1||!Number.isInteger(i.q)||i.q<1||i.q>99))return res.status(400).json({error:'Invalid basket quantities'});
   const ids=[...new Set(items.map(i=>Number(i.id)))],placeholders=ids.map((_,i)=>'$'+(i+1)).join(',');
   const found=await database().query('SELECT id,name,category,unit,price_cents,image_url FROM gogo_products WHERE active=1 AND id IN ('+placeholders+')',ids);

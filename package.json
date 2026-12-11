@@ -10,9 +10,13 @@
     "dev:cloudflare": "npm run build && wrangler dev"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.116.0"
+    "@supabase/supabase-js": "2.116.0",
+    "@libsql/client": "0.18.0"
   },
   "devDependencies": {
     "wrangler": "^4.45.0"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

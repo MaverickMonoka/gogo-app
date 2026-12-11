@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import dbModule from '../lib/database.js';
-import createOrder from '../api/create-order.js';
+import createOrder from '../handlers/create-order.js';
 const {withDatabaseEnv}=dbModule;
 
 test('cash-on-delivery checkout uses D1 catalogue prices, not client basket prices', async()=>{
