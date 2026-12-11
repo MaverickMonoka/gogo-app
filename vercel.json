@@ -1,18 +1,12 @@
 {
-  "routes": [
-    {
-      "src": "/api/(.*)",
-      "dest": "https://gogo2-app.pkhardware2.workers.dev/api/$1",
-      "headers": {
-        "Cache-Control": "no-store"
-      }
-    },
-    {
-      "handle": "filesystem"
-    },
-    {
-      "src": "/(restaurants|operations|driver-rides|restaurant-admin)/?",
-      "dest": "/$1.html"
-    }
+  "$schema":"https://openapi.vercel.sh/vercel.json",
+  "framework":null,
+  "buildCommand":"npm test && npm run build",
+  "outputDirectory":"public",
+  "rewrites":[
+    {"source":"/restaurants","destination":"/restaurants.html"},
+    {"source":"/operations","destination":"/operations.html"},
+    {"source":"/driver-rides","destination":"/driver-rides.html"},
+    {"source":"/restaurant-admin","destination":"/restaurant-admin.html"}
   ]
 }

@@ -1,13 +1,13 @@
 import d1Context from './lib/database.js';
-import health from './api/health.js';
-import rides from './api/rides.js';
-import lodges from './api/lodges.js';
-import rideDispatch from './api/ride-dispatch.js';
-import restaurants from './api/restaurants.js';
-import operations from './api/operations.js';
-import products from './api/products.js';
-import createOrder from './api/create-order.js';
-import webhook from './api/payments/mobicom/webhook.js';
+import health from './handlers/health.js';
+import rides from './handlers/rides.js';
+import lodges from './handlers/lodges.js';
+import rideDispatch from './handlers/ride-dispatch.js';
+import restaurants from './handlers/restaurants.js';
+import operations from './handlers/operations.js';
+import products from './handlers/products.js';
+import createOrder from './handlers/create-order.js';
+import webhook from './handlers/payments/mobicom/webhook.js';
 
 const handlers={
  '/api/health':health,
