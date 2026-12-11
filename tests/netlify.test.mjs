@@ -20,7 +20,17 @@ test('Netlify API routes read the migrated libSQL schema and persist a synthetic
   const ready = () => run(new Request(root + '/api/health'));
   assert.equal((await ready()).status, 503);
   await client.executeMultiple(readFileSync(new URL('../migrations/0001_d1_schema.sql', import.meta.url), 'utf8'));
-  assert.equal((await ready()).status, 200);
+  assert.equal((await ready()).status, 503, 'Core tables alone must not show a healthy preview');
+  await client.executeMultiple(readFileSync(new URL('../migrations/0002_staging_catalogue.sql', import.meta.url), 'utf8'));
+  const health = await ready();
+  assert.equal(health.status, 200);
+  const state = await health.json();
+  assert.equal(state.diagnostics.catalogueSchemaReady, true);
+  assert.equal(state.orderingConfigured, false);
+  assert.equal(state.paymentConfigured, false);
+  for (const path of ['/api/catalogue', '/api/products']) {
+    assert.deepEqual(await (await run(new Request(root + path))).json(), {products: []});
+  }
   const ride = await run(new Request(root + '/api/rides', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -55,5 +65,16 @@ test('Netlify preview denies submissions by default and always denies payments',
       new Request(root + path, { method: 'POST' })
     );
     assert.equal(response.status, 403, path);
+  }
+});
+
+test('Netlify preview blocks private dashboard reads before touching data', async () => {
+  const binding = { prepare() { assert.fail('Private dashboard must not query the database'); } };
+  for (const path of ['/api/operations?role=merchant', '/api/ride-dispatch', '/api/restaurants?mode=admin']) {
+    const response = await netlifyHandler(binding)(new Request(root + path, {
+      headers: {authorization: 'Bearer synthetic-test-token'}
+    }));
+    assert.equal(response.status, 403, path);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
   }
 });
