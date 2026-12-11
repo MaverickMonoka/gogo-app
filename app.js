@@ -1,22 +1,46 @@
-let products=[];
+let products=[],catalogueState="loading",orderingReady=false,onlinePaymentReady=false;
 let stays=[];
 let cart=JSON.parse(localStorage.getItem("gogo_cart")||"[]"),cat="All";const $=s=>document.querySelector(s);const money=n=>"R"+n.toFixed(2);
 function save(){localStorage.setItem("gogo_cart",JSON.stringify(cart))}
-function render(){let q=$("#search").value.toLowerCase();let list=products.filter(x=>(cat==="All"||x.c===cat)&&x.n.toLowerCase().includes(q));$("#products").innerHTML=list.map(x=>`<article class="card"><div class="media">${x.img?`<img src="${x.img}" alt="${x.n}">`:`<div class="placeholder">${x.e}</div>`}</div><div class="info"><small>${x.c} · ${x.s}</small><h3>${x.n}</h3><button class="add" aria-label="Add ${x.n}" onclick="add(${x.id})">+</button><div class="price">${money(x.p)}</div></div></article>`).join("")}
+const escapeHtml=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shoppingList='<a href="https://gogo-township-delivery.maverickm1983.chatgpt.site/order?service=groceries">Open the separate GoGo shopping-list form</a>';
+function render(){
+ const panel=$("#products");
+ if(catalogueState==="loading"){panel.innerHTML='<p class="notice" role="status">Loading groceries…</p>';return}
+ if(catalogueState==="unavailable"){panel.innerHTML='<p class="notice" role="status">The grocery catalogue is temporarily unavailable. '+shoppingList+'.</p>';return}
+ if(!products.length){panel.innerHTML='<p class="notice" role="status">No grocery products are available to order yet. '+shoppingList+'.</p>';return}
+ const q=$("#search").value.trim().toLowerCase(),list=products.filter(x=>(cat==="All"||x.c===cat)&&x.n.toLowerCase().includes(q));
+ panel.innerHTML=list.length?list.map(x=>`<article class="card"><div class="media">${x.img?`<img src="${escapeHtml(x.img)}" alt="${escapeHtml(x.n)}">`:`<div class="placeholder">${escapeHtml(x.e)}</div>`}</div><div class="info"><small>${escapeHtml(x.c)} · ${escapeHtml(x.s)}</small><h3>${escapeHtml(x.n)}</h3><button class="add" aria-label="Add ${escapeHtml(x.n)}" onclick="add(${x.id})">+</button><div class="price">${money(x.p)}</div></div></article>`).join(""):'<p class="notice">No products match your search.</p>';
+}
 async function loadProducts(){
+ render();
+ const readiness=fetch('/api/health',{cache:'no-store'}).then(async r=>r.ok?await r.json():null).catch(()=>null);
  try{
   const response=await fetch('/api/products',{cache:'no-store'}),data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Catalogue unavailable');
-  products=(data.products||[]).map(p=>({id:Number(p.id),n:p.name,s:p.unit,p:Number(p.price_cents)/100,c:p.category,e:p.emoji||'🛒',img:p.image_url||''}));
+  if(!response.ok||!Array.isArray(data.products))throw new Error('Catalogue unavailable');
+  products=data.products.map(p=>({id:Number(p.id),n:String(p.name),s:p.unit,p:Number(p.price_cents)/100,c:p.category,e:p.emoji||'🛒',img:/^https:\/\//i.test(p.image_url||'')?p.image_url:''}));
   cart=cart.map(item=>{const current=products.find(p=>p.id===Number(item.id));return current?{...current,q:item.q}:item});
-  save();cats();render();basket();
- }catch(error){$('#products').innerHTML='<p class="notice">The live grocery catalogue is temporarily unavailable. Please try again shortly.</p>'}
+  catalogueState="ready";
+  save();cats();
+ }catch{catalogueState="unavailable"}
+ render();basket();
+ const health=await readiness;
+ orderingReady=health?.orderingConfigured===true;
+ onlinePaymentReady=orderingReady&&health?.paymentConfigured===true;
 }
-function cats(){let cs=["All",...new Set(products.map(x=>x.c))];$("#cats").innerHTML=cs.map(c=>`<button class="${c===cat?"active":""}" onclick="setCat('${c}')">${c}</button>`).join("")}
-window.setCat=c=>{cat=c;cats();render()};window.add=id=>{let p=products.find(x=>x.id===id),i=cart.find(x=>x.id===id);i?i.q++:cart.push({...p,q:1});save();basket();$("#drawer").classList.add("open")};window.qty=(id,d)=>{let i=cart.find(x=>x.id===id);if(!i)return;i.q+=d;if(i.q<1)cart=cart.filter(x=>x.id!==id);save();basket()};
-function basket(){let sub=cart.reduce((a,x)=>a+x.p*x.q,0),del=sub?35:0;$("#count").textContent=cart.reduce((a,x)=>a+x.q,0);$("#items").innerHTML=cart.length?cart.map(x=>`<div class="cartrow"><span><b>${x.n}</b><br><small>${money(x.p)} each</small></span><div class="qty"><button onclick="qty(${x.id},-1)">−</button><b>${x.q}</b><button onclick="qty(${x.id},1)">+</button></div></div>`).join(""):'<div class="empty">Your basket is empty.</div>';$("#subtotal").textContent=money(sub);$("#delivery").textContent=money(del);$("#total").textContent=money(sub+del)}
+function cats(){
+ const panel=$("#cats");panel.replaceChildren();
+ for(const c of ["All",...new Set(products.map(x=>x.c))]){
+  const button=document.createElement("button");button.classList.toggle("active",c===cat);button.textContent=c;
+  button.addEventListener("click",()=>window.setCat(c));panel.append(button);
+ }
+}
+window.setCat=c=>{cat=c;cats();render()};window.add=id=>{let p=products.find(x=>x.id===id),i=cart.find(x=>x.id===id);if(!p)return;i?i.q++:cart.push({...p,q:1});save();basket();$("#drawer").classList.add("open")};window.qty=(id,d)=>{let i=cart.find(x=>x.id===id);if(!i)return;i.q+=d;if(i.q<1)cart=cart.filter(x=>x.id!==id);save();basket()};
+function basket(){let sub=cart.reduce((a,x)=>a+x.p*x.q,0),del=sub?35:0;$("#count").textContent=cart.reduce((a,x)=>a+x.q,0);$("#items").innerHTML=cart.length?cart.map(x=>`<div class="cartrow"><span><b>${escapeHtml(x.n)}</b><br><small>${money(x.p)} each</small></span><div class="qty"><button onclick="qty(${x.id},-1)">−</button><b>${x.q}</b><button onclick="qty(${x.id},1)">+</button></div></div>`).join(""):'<div class="empty">Your basket is empty.</div>';$("#subtotal").textContent=money(sub);$("#delivery").textContent=money(del);$("#total").textContent=money(sub+del)}
 function modal(html){$("#modalBody").innerHTML=html;$("#modal").classList.add("open")}
 function checkout(){
+ if(catalogueState!=="ready"||!orderingReady)return modal("<h2>Checkout unavailable</h2><p>GoGo is not taking grocery orders here right now. Your basket is still saved.</p><p>"+shoppingList+".</p>");
+ if(cart.some(i=>!products.some(p=>p.id===Number(i.id))))return modal("<h2>Check your basket</h2><p>Remove unavailable items before checking out.</p>");
  if(!cart.length)return modal("<h2>Your basket is empty</h2><p>Add groceries before checkout.</p>");
  let sub=cart.reduce((a,x)=>a+x.p*x.q,0),total=sub+35;
  $("#drawer").classList.remove("open");
@@ -26,25 +50,26 @@ function checkout(){
  <div class="field"><label>Email (for payment receipt)</label><input id="custEmail" type="email"></div>
  <div class="field"><label>Delivery address</label><input id="custAddress" placeholder="Street / village / landmark" required></div>
  <div class="field"><label>Fulfilment</label><select id="fulfil" onchange="updateCheckoutTotal()"><option>Delivery</option><option>Collection</option></select></div>
- <div class="field"><label>Payment method</label><select id="paymentMethod"><option value="mobicom_pay">Mobicom Pay · Online payment</option><option value="cash_on_delivery">Cash on delivery</option></select></div>
- <p class="notice">Online payment is processed securely through Mobicom Pay. Cash on delivery is payable to the driver after delivery.</p>
+ <div class="field"><label>Payment method</label><select id="paymentMethod"><option value="cash_on_delivery">Cash on handover</option>${onlinePaymentReady?'<option value="mobicom_pay">Mobicom Pay · Online payment</option>':""}</select></div>
+ <p class="notice">Cash is due when you receive your order. The store must accept it first.</p>
  <p><b>Total: <span id="checkoutTotal">${money(total)}</span></b></p>
  <button class="primary wide" onclick="placeOrder()">Place order</button>`);
 }
 window.updateCheckoutTotal=()=>{const sub=cart.reduce((a,x)=>a+x.p*x.q,0),delivery=$("#fulfil")?.value==="Collection"?0:35;$("#checkoutTotal").textContent=money(sub+delivery)};
 window.placeOrder=async()=>{
- const n=$("#custName")?.value,p=$("#custPhone")?.value,email=$("#custEmail")?.value||"",a=$("#custAddress")?.value,fulfilment=$("#fulfil")?.value||"Delivery",payment_method=$("#paymentMethod")?.value||"mobicom_pay";
+ if(catalogueState!=="ready"||!orderingReady)return;
+ const n=$("#custName")?.value,p=$("#custPhone")?.value,email=$("#custEmail")?.value||"",a=$("#custAddress")?.value,fulfilment=$("#fulfil")?.value||"Delivery",payment_method=$("#paymentMethod")?.value||"cash_on_delivery";
  if(!n||!p||!a)return alert("Complete your name, mobile number and address.");
  const btn=document.querySelector("#modalBody .primary");if(btn){btn.disabled=true;btn.textContent="Submitting order…"}
  try{
   const r=await fetch("/api/create-order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({customer:n,phone:p,email,address:a,fulfilment,payment_method,items:cart})});
   const data=await r.json();if(!r.ok)throw new Error(data.error||"Checkout failed");
   if(payment_method==="cash_on_delivery"){
-   cart=[];save();basket();modal(`<h2>Order received</h2><p>Reference <b>${data.order.id}</b></p><p>Your order has been submitted. Payment is due in cash on delivery after the merchant accepts the order.</p><p>Total <b>${money(data.order.total_cents/100)}</b></p>`);return;
+   cart=[];save();basket();modal(`<h2>Order received</h2><p>Reference <b>${data.order.id}</b></p><p>Your order has been submitted. Payment is due when you receive your order, after the store accepts it.</p><p>Total <b>${money(data.order.total_cents/100)}</b></p>`);return;
   }
   if(data.payment?.ready&&data.payment.checkoutUrl){cart=[];save();basket();location.href=data.payment.checkoutUrl;return}
   modal(`<h2>Order saved</h2><p>Reference <b>${data.order.id}</b></p><div class="notice">Online payment is not configured yet. No payment was taken. Your basket has been kept so you can retry after payment is enabled.</div><p>Total <b>${money(data.order.total_cents/100)}</b></p>`);
- }catch(e){modal(`<h2>Checkout unavailable</h2><p>${e.message}</p><div class="notice">No payment was taken.</div>`)}
+ }catch(e){modal(`<h2>Checkout unavailable</h2><p>${escapeHtml(e.message)}</p><div class="notice">Check your order before trying again.</div>`)}
 };
 function orders(){let os=JSON.parse(localStorage.getItem("gogo_orders")||"[]");modal("<h2>Your orders</h2>"+(os.length?os.map(o=>`<div class="pay-option"><b>${o.id}</b><br><small>${new Date(o.createdAt||o.date||Date.now()).toLocaleString()} · ${o.status}</small><p>${money(o.total)}</p></div>`).join(""):"<p>No orders yet.</p>"))}
 async function renderStays(){try{const response=await fetch("/data/emlm-stays.json");if(!response.ok)throw new Error("Listings unavailable");stays=await response.json();$("#stayGrid").innerHTML=stays.map(s=>`<article class="staycard"><div class="stayimg">🏡</div><h3>${s.n}</h3><p>${s.area} · Elias Motsoaledi</p><small>Rates and availability to be confirmed</small><p><button onclick="stayEnquiryById(${s.id})">Enquire</button></p></article>`).join("")}catch(e){$("#stayGrid").textContent="Unable to load local stays."}}
