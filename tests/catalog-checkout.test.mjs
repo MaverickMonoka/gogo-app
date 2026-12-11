@@ -39,3 +39,12 @@ test('cash-on-delivery checkout uses D1 catalogue prices, not client basket pric
  assert.equal(writes[0].args[11],'cash_on_delivery');
  assert.equal(writes[0].args[12],'due_on_delivery');
 });
+
+test('unconfigured online checkout does not create an unpaid order', async()=>{
+ const binding={prepare(){assert.fail('Unconfigured checkout must not access the database')}};
+ const req={method:'POST',body:{customer:'Test',phone:'0821234567',address:'Test',payment_method:'mobicom_pay',items:[{id:1,q:1}]}};
+ const res={status(code){this.code=code;return this},json(body){this.body=body;return this}};
+ await withDatabaseEnv({Gogo:binding},()=>createOrder(req,res));
+ assert.equal(res.code,503);
+ assert.match(res.body.error,/No order was created/);
+});
