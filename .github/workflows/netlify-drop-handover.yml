@@ -1,0 +1,54 @@
+name: GoGo Netlify Drop handover
+on:
+  push:
+    branches: ['handover/netlify-drop-20261215']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          GOGO_STAGING_PREVIEW: 'true'
+      - name: Prepare safe static-only Drop
+        run: |
+          printf '/*\n  X-Robots-Tag: noindex, nofollow\n' > public/_headers
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('public')
+          assert (p/'index.html').is_file()
+          assert (p/'data/emlm-stays.json').is_file()
+          assert (p/'data/local-merchant-prospects.json').is_file()
+          for f in p.glob('*.html'):
+              html = f.read_text()
+              assert 'GoGo preview: prices are examples' in html
+              banner = '<aside role="status" style="padding:10px;background:#eee;color:#222;text-align:center">Static preview only. Live APIs, checkout, bookings, and payments are unavailable.</aside>'
+              html = re.sub(r'(<body\b[^>]*>)', lambda m:m.group(1)+banner, html, count=1, flags=re.I)
+              f.write_text(html)
+          assert 'id="checkout" disabled' in (p/'index.html').read_text()
+          PY
+      - name: Upload Netlify Drop folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: GoGo-Netlify-Drop
+          path: public/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+      - name: Archive original staging source
+        run: git archive --format=zip --output=GoGo-Source.zip e11cbd51d2ee1727ccd227edc0c901de7e67c4cb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoGo-Source
+          path: GoGo-Source.zip
+          if-no-files-found: error
+          retention-days: 30
