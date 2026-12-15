@@ -4,7 +4,7 @@ GoGo is hosted on Cloudflare Workers and uses Cloudflare D1 as its production da
 
 ## One-time setup
 
-1. Open Cloudflare Dashboard → Workers & Pages and select the `gogo-app` Worker.
+1. Open Cloudflare Dashboard → Workers & Pages and select the `gogo2-app` Worker.
 2. Reuse the existing D1 database `gogo-app`; do not create another database.
 3. Add a D1 binding with variable name exactly `Gogo`. This name is case-sensitive and must match `lib/database.js`, `api/health.js`, and the D1 tests.
 4. The existing database ID and `Gogo` binding are already configured in `wrangler.jsonc`.
@@ -13,6 +13,7 @@ GoGo is hosted on Cloudflare Workers and uses Cloudflare D1 as its production da
    - `GOGO_RESTAURANT_ADMIN_TOKEN` — long random admin token.
    - `GOGO_DRIVER_TOKEN` and `GOGO_MERCHANT_TOKEN` — long random prototype dashboard tokens.
    - `MOBICOM_PAY_URL`, `MOBICOM_PAY_API_KEY`, `MOBICOM_PAY_WEBHOOK_SECRET` — only after verifying the Mobicom Pay contract.
+   - `GOGO_ONLINE_PAYMENTS_ENABLED` — leave unset or `false` for the cash-only pilot. Set `true` only after sandbox checkout, signed webhook and reconciliation sign-off. Credentials alone never enable online grocery checkout.
    - `GOGO_APP_URL` — public GoGo application origin.
 7. Run `npm install`, `npm test` and `npm run build`; then deploy with `npm run deploy:cloudflare`.
 
