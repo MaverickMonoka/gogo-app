@@ -24,5 +24,7 @@ module.exports=async function handler(req,res){
   }
  }
  const ready=databaseReachable&&schemaReady&&catalogueSchemaReady&&groceryOrderSchemaReady;
- return res.status(ready?200:503).json({service:'gogo',status:ready?'ok':'degraded',orderingConfigured:ready,paymentConfigured:Boolean((bindings.MOBICOM_PAY_URL||process.env.MOBICOM_PAY_URL)&&(bindings.MOBICOM_PAY_API_KEY||process.env.MOBICOM_PAY_API_KEY)),diagnostics:{databaseBindingPresent:hasBinding,databaseReachable,schemaReady,catalogueSchemaReady,groceryOrderSchemaReady,databaseProcessPresent:false,restaurantAdminBindingPresent:Boolean(bindings.GOGO_RESTAURANT_ADMIN_TOKEN),databaseEngine:'d1'},time:new Date().toISOString()});
+ const settings=req.cloudflareEnv||process.env;
+ const paymentConfigured=ready&&settings.GOGO_ONLINE_PAYMENTS_ENABLED==='true'&&Boolean(settings.MOBICOM_PAY_URL&&settings.MOBICOM_PAY_API_KEY&&settings.MOBICOM_PAY_WEBHOOK_SECRET);
+ return res.status(ready?200:503).json({service:'gogo',status:ready?'ok':'degraded',orderingConfigured:ready,paymentConfigured,diagnostics:{databaseBindingPresent:hasBinding,databaseReachable,schemaReady,catalogueSchemaReady,groceryOrderSchemaReady,databaseProcessPresent:false,restaurantAdminBindingPresent:Boolean(bindings.GOGO_RESTAURANT_ADMIN_TOKEN),databaseEngine:'d1'},time:new Date().toISOString()});
 };
