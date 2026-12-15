@@ -11,7 +11,7 @@ module.exports=async(req,res)=>{
  try{
  if(req.method==='GET'){
   const driver=role==='driver';
-  const result=await database().query('SELECT id,customer_name,phone,address,fulfilment,items,total_cents,status,created_at,driver_name,driver_phone FROM gogo_orders '+(driver?"WHERE status IN ('ready','out_for_delivery') ":'')+'ORDER BY created_at DESC LIMIT 100');
+  const result=await database().query('SELECT id,customer_name,phone,address,fulfilment,items,total_cents,status,created_at,driver_name,driver_phone FROM gogo_orders '+(driver?"WHERE fulfilment='Delivery' AND status IN ('ready','out_for_delivery') ":'')+'ORDER BY created_at DESC LIMIT 100');
   return res.status(200).json({orders:result.rows});
  }
  if(req.method!=='PATCH')return res.status(405).json({error:'Method not allowed'});
@@ -23,7 +23,8 @@ module.exports=async(req,res)=>{
  if(role==='driver'&&!['ready','out_for_delivery'].includes(order.status))return res.status(403).json({error:'Order not assigned for dispatch'});
  if(role==='driver'&&!['out_for_delivery','delivered'].includes(status))return res.status(403).json({error:'Driver cannot set that status'});
  if(role==='merchant'&&['out_for_delivery','delivered'].includes(status))return res.status(403).json({error:'Driver must confirm dispatch and delivery'});
- if(status==='out_for_delivery'&&order.fulfilment==='Collection')return res.status(409).json({error:'Collection orders cannot be dispatched'});
+ if(['out_for_delivery','delivered'].includes(status)&&order.fulfilment!=='Delivery')return res.status(409).json({error:'Collection orders cannot be dispatched'});
+ if(status==='collected'&&order.fulfilment!=='Collection')return res.status(409).json({error:'Delivery orders cannot be marked as collected'});
  const update={status};if(role==='driver'&&status==='out_for_delivery'){update.driver_name=String(driver_name||'').slice(0,100);update.driver_phone=String(driver_phone||'').slice(0,30)}
  const result=await database().query('UPDATE gogo_orders SET status=$1,driver_name=COALESCE($2,driver_name),driver_phone=COALESCE($3,driver_phone) WHERE id=$4 AND status=$5 RETURNING id,status',[status,update.driver_name||null,update.driver_phone||null,id,order.status]);
  if(!result.rowCount)return res.status(409).json({error:'Order changed. Refresh and retry.'});
