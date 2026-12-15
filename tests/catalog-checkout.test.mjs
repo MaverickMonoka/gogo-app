@@ -48,3 +48,16 @@ test('unconfigured online checkout does not create an unpaid order', async()=>{
  assert.equal(res.code,503);
  assert.match(res.body.error,/No order was created/);
 });
+
+// Configured credentials are not permission to accept live online payments.
+test('online payment requires explicit opt-in and a webhook secret before any database access', async()=>{
+ const binding={prepare(){assert.fail('Disabled checkout must not access the database')}};
+ const configured={MOBICOM_PAY_URL:'https://pay.example.invalid',MOBICOM_PAY_API_KEY:'synthetic',MOBICOM_PAY_WEBHOOK_SECRET:'synthetic'};
+ for(const cloudflareEnv of [configured,{...configured,GOGO_ONLINE_PAYMENTS_ENABLED:'false'},{...configured,GOGO_ONLINE_PAYMENTS_ENABLED:'true',MOBICOM_PAY_WEBHOOK_SECRET:''}]){
+  const req={method:'POST',cloudflareEnv,body:{customer:'Test',phone:'0821234567',address:'Test',payment_method:'mobicom_pay',items:[{id:1,q:1}]}};
+  const res={status(code){this.code=code;return this},json(body){this.body=body;return this}};
+  await withDatabaseEnv({Gogo:binding},()=>createOrder(req,res));
+  assert.equal(res.code,503);
+  assert.match(res.body.error,/No order was created/);
+ }
+});
