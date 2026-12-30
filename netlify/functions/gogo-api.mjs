@@ -1,7 +1,7 @@
 import { createClient } from '@libsql/client/web';
 import { tursoBinding } from '../../lib/turso-binding.mjs';
 import worker from '../../worker.mjs';
-import { catalogueResponse, catalogueSchemaReady } from '../../lib/staging-catalogue.mjs';
+import { catalogueResponse, catalogueSchemaReady, estimateResponse } from '../../lib/staging-catalogue.mjs';
 
 const customerReads = new Set(['/api/health', '/api/catalogue', '/api/products', '/api/restaurants']);
 const noStore = { 'Cache-Control': 'no-store' };
@@ -18,6 +18,7 @@ export function netlifyHandler(binding, { testRides = false } = {}) {
   return async request => {
     const { pathname, searchParams } = new URL(request.url);
     const testRide = testRides && request.method === 'POST' && pathname === '/api/rides';
+    if (pathname === '/api/estimate' && request.method === 'POST') return estimateResponse(binding, request);
     const paymentRoute = pathname === '/api/create-order' || pathname.startsWith('/api/payments/');
     if (paymentRoute || (request.method !== 'GET' && !testRide)) {
       return Response.json(
