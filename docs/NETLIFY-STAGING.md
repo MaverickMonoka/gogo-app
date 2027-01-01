@@ -6,8 +6,8 @@ does not change the live Worker, DNS, or any live data. It includes a Netlify-on
    `migrations/0001_d1_schema.sql`, then `migrations/0002_staging_catalogue.sql`, to that database. Do not use a live database
    or copy customer data into a public preview.
 2. Import this branch into a new Netlify project on the Free plan and leave
-   auto-recharge disabled. In Netlify, explicitly use the `staging/netlify-turso` branch
-   rather than `main`. Use the default Netlify URL, not the live GoGo domain. The build
+   auto-recharge disabled. In Netlify, explicitly use the `release/netlify-collection-estimate` branch
+   (or staging/netlify-turso only after that release has been merged) rather than `main`. Use the default Netlify URL, not the live GoGo domain. The build
    automatically runs the tests, hides demo grocery prices and disables storefront checkout.
    Make the preview private before enabling test submissions. No-index is not access control.
    Check `/directory.html`: it should list 56 food and 51 grocery businesses and
@@ -107,3 +107,13 @@ the customer must refresh and review the catalogue. For the isolated deploy,
 run the estimate with approved synthetic rows and verify rejected expired offers,
 a changed price, zero order rows and a blocked /api/create-order before deciding
 whether the pilot can advance.
+
+### Automated hosted smoke check
+
+After applying migrations and configuring the isolated private project, run:
+
+```sh
+node scripts/check-netlify-preview.mjs https://your-staging-project.netlify.app
+```
+
+Run only from an authorized context that can access the private preview. If access protection returns a login page or redirect, stop and use the signed-in browser for the same checks; do not make the preview public to run the script. The check confirms the Turso staging health, catalogue, estimate validation and disabled private/order endpoints. It creates no order, payment or ride. An empty catalogue passes validation but does not establish pricing of an approved offer; complete the synthetic approved-offer rehearsal before live checkout.
