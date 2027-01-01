@@ -18,6 +18,10 @@
     .catalogue-item strong { color: #08743e; font-size: 1.15rem; }
     .catalogue dialog { width: min(490px, calc(100% - 32px)); border: 1px solid #dce4dc; border-radius: 14px; padding: 20px; }
     .catalogue dialog::backdrop { background: #10201999; }
+    .catalogue-basket { margin: 24px 0; padding: 16px; border: 1px solid #dce4dc; border-radius: 14px; background: #fff; }
+    .catalogue-basket ul { padding: 0; list-style: none; }
+    .catalogue-basket li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0; }
+    .catalogue-basket button { min-width: 44px; min-height: 44px; }
     @media(max-width:560px) { .catalogue-controls { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -32,6 +36,14 @@
     </div>
     <p id="catalogue-status" role="status" aria-live="polite">Loading the catalogue…</p>
     <div id="catalogue-items" class="catalogue-items" aria-label="Grocery products"></div>
+    <section id="catalogue-basket" class="catalogue-basket" aria-labelledby="catalogue-basket-title" hidden>
+      <h2 id="catalogue-basket-title">My shopping list</h2>
+      <p>Saved on this device. No order is sent to the store.</p>
+      <ul id="catalogue-basket-lines"></ul>
+      <p id="catalogue-basket-total" role="status" aria-live="polite"></p>
+      <button id="catalogue-check-estimate" class="primary" type="button" disabled>Check current collection estimate</button>
+      <p id="catalogue-estimate" role="status" aria-live="polite"></p>
+    </section>
     <dialog id="catalogue-detail" aria-labelledby="catalogue-detail-title">
       <form method="dialog"><button class="primary" type="submit">Close</button></form>
       <div id="catalogue-detail-content"></div>
